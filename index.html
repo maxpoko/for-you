@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>For you</title>
-<meta name="claude:search" content="A love card drawn entirely in coloured code characters on a starry night. A bouquet of lilies grows and blooms with sparks, then bursts into a swirl of letters that reassembles into ASCII art cut-outs of a couple against the stars, each photo morphing into the next as its characters fly to new places, with little hearts drifting up. Similar to ASCII art, generative art and animated e-cards.">
+<meta name="claude:search" content="A love card drawn entirely in coloured code characters on a starry night. It opens on an envelope with a heart wax seal that bursts apart when tapped. Then a bouquet of lilies grows and blooms with sparks, then bursts into a swirl of letters that reassembles into ASCII art cut-outs of a couple against the stars, each photo morphing into the next as its characters fly to new places, with little hearts drifting up. Similar to ASCII art, generative art and animated e-cards.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -22,13 +22,18 @@ h1{position:fixed;top:0;left:0;right:0;margin:0;padding:calc(env(safe-area-inset
 h1.on{opacity:1;transform:none}
 h1 i{font-style:italic;color:#ffb3cf}
 h1 small{display:block;margin-top:.35em;font-size:.6em;font-style:italic;opacity:.85}
-button{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%);min-height:44px;padding:0 22px;border-radius:22px;border:1px solid #ffffff38;background:#0009;color:#f6eee4;font:italic 19px "Instrument Serif",Georgia,serif;backdrop-filter:blur(6px);cursor:pointer;opacity:0;transition:opacity 1s}
-button.on{opacity:1}
+#r{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%);min-height:44px;padding:0 22px;border-radius:22px;border:1px solid #ffffff38;background:#0009;color:#f6eee4;font:italic 19px "Instrument Serif",Georgia,serif;backdrop-filter:blur(6px);cursor:pointer;opacity:0;transition:opacity 1s}
+#r.on{opacity:1}
 button:focus-visible{outline:2px solid #ffb3cf;outline-offset:3px}
+#o{position:fixed;inset:0;margin:0;padding:0 16px calc(env(safe-area-inset-bottom) + 14vh);border:0;background:none;color:#f6eee4;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;font:italic clamp(22px,5.6vw,34px) "Instrument Serif",Georgia,serif;transition:opacity .4s}
+#o span{animation:pulse 2.2s ease-in-out infinite;text-shadow:0 2px 14px #000}
+#o.gone{opacity:0;pointer-events:none}
+@keyframes pulse{50%{opacity:.45}}
 </style>
 <canvas id="c" aria-label="A bouquet of lilies drawn in code that turns into an ASCII portrait"></canvas>
 <h1 id="t"></h1>
 <button id="r" type="button">Play again</button>
+<button id="o" type="button" aria-label="Open the card"><span>Tap to open</span></button>
 
 <script>
 {
@@ -264,6 +269,54 @@ function style(r,g,b){
 const fontOf=h=>`700 ${h.toFixed(2)}px ui-monospace,Menlo,Consolas,monospace`;
 
 let start=performance.now(),phase=0,last=start;
+let mode='intro',introLit=[],shards=[];
+const ENVTXT="open me <3 for you <3 ";
+function heart(cx,cy,s){o.beginPath();o.moveTo(cx,cy+s*.42);o.bezierCurveTo(cx-s*1.15,cy-s*.25,cx-s*.6,cy-s*1.1,cx,cy-s*.42);o.bezierCurveTo(cx+s*.6,cy-s*1.1,cx+s*1.15,cy-s*.25,cx,cy+s*.42);o.fill()}
+function envelope(t){
+ const x0=40,x1=360,y0=205,y1=415,cx=200,cy=320;
+ o.save();o.translate(0,reduce?0:Math.sin(t*1.3)*5);
+ const g=o.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#f2e4cf');g.addColorStop(1,'#d6c09f');
+ o.fillStyle=g;o.fillRect(x0,y0,x1-x0,y1-y0);
+ const tri=(a,b,c,col)=>{o.fillStyle=col;o.beginPath();o.moveTo(...a);o.lineTo(...b);o.lineTo(...c);o.closePath();o.fill()};
+ tri([x0,y0],[x0,y1],[cx,cy-4],'#e4d1b4');tri([x1,y0],[x1,y1],[cx,cy-4],'#dcc8a9');
+ tri([x0,y1],[x1,y1],[cx,cy-14],'#eadabf');
+ tri([x0,y0],[x1,y0],[cx,cy+4],'#f8eedf');
+ o.strokeStyle='#6f5839';o.lineWidth=3.2;o.beginPath();o.moveTo(x0,y0);o.lineTo(cx,cy+4);o.lineTo(x1,y0);o.stroke();
+ o.beginPath();o.moveTo(x0,y1);o.lineTo(cx,cy-14);o.lineTo(x1,y1);o.stroke();o.strokeRect(x0,y0,x1-x0,y1-y0);
+ // wax seal with a heart, gently pulsing
+ const k=1+(reduce?0:Math.sin(t*3.2)*.06);
+ o.save();o.translate(cx,cy+6);o.scale(k,k);
+ o.fillStyle='#8f0d22';o.beginPath();for(let i=0;i<=24;i++){const a=i/24*6.283,r=40+Math.sin(i*2.7)*2.6;o.lineTo(Math.cos(a)*r,Math.sin(a)*r)}o.fill();
+ const sg=o.createRadialGradient(-8,-10,2,0,0,30);sg.addColorStop(0,'#e8394f');sg.addColorStop(1,'#a3122a');
+ o.fillStyle=sg;o.beginPath();o.arc(0,0,33,0,7);o.fill();
+ o.fillStyle='#fff2f4';heart(0,3,23);
+ o.restore();o.restore();
+}
+function drawIntro(t){
+ o.setTransform(1,0,0,1,0,0);o.fillStyle='#000';o.fillRect(0,0,cols,rows);
+ o.setTransform(S/CW,0,0,S/CH,OX/CW,OY/CH);envelope(t);
+ const d=o.getImageData(0,0,cols,rows).data,n=ENVTXT.length;
+ ctx.globalAlpha=.3;ctx.imageSmoothingEnabled=true;ctx.drawImage(off,0,0,cols*CW,rows*CH);ctx.globalAlpha=1;
+ ctx.font=fontOf(CH);ctx.textBaseline='top';introLit=[];
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  const j=y*cols+x,i=j*4,r=d[i],g=d[i+1],b=d[i+2];
+  if((r>g?r>b?r:b:g>b?g:b)<24)continue;
+  const ch=ENVTXT[j%n];ctx.fillStyle=style(r,g,b);ctx.fillText(ch,x*CW,y*CH);
+  introLit.push({x:x*CW,y:y*CH,c:[r,g,b],ch});
+ }
+}
+function openCard(){
+ if(mode!=='intro')return;
+ mode='run';openBtn.classList.add('gone');openBtn.blur();
+ const cx=OX+200*S,cy=OY+326*S,maxD=Math.hypot(165*S,120*S);
+ if(!reduce){
+  shards=introLit.map(p=>{const dx=p.x-cx,dy=p.y-cy,d=Math.hypot(dx,dy)||1,v=(220+R()*650)*(.35+.65*(1-Math.min(1,d/maxD)));
+   return{x:p.x,y:p.y,vx:dx/d*v+(R()-.5)*160,vy:dy/d*v+(R()-.5)*160-60,c:p.c,ch:p.ch,life:1,d:1.1+R()*1.1}});
+  for(let i=0;i<3;i++)burst(cx,cy,[255,120+i*40,160],60*S);
+ }
+ start=performance.now();last=start;phase=0;born.fill(-1);
+ window.dispatchEvent(new Event('cardopen'));
+}
 function setTitle(html){title.classList.remove('on');setTimeout(()=>{title.innerHTML=html;title.classList.add('on')},reduce?0:700)}
 
 function drawStars(T,fade){
@@ -274,11 +327,12 @@ function drawStars(T,fade){
 
 function frame(now){
  let T=(now-start)/1000;const dt=Math.min(.05,(now-last)/1000);last=now;
- if(reduce)T=MT+MD+5;
+ if(reduce&&mode!=='intro')T=MT+MD+5;
  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);
  drawStars(T,1);
 
- if(T<MT||!cells){
+ if(mode==='intro'){drawIntro(now/1000)}
+ else if(T<MT||!cells){
   // ---- bouquet ----
   o.setTransform(1,0,0,1,0,0);o.fillStyle='#000';o.fillRect(0,0,cols,rows);
   o.setTransform(S/CW,0,0,S/CH,OX/CW,OY/CH);scene(T);
@@ -338,6 +392,12 @@ function frame(now){
  for(const s of sparks){s.x+=s.vx*dt;s.y+=s.vy*dt;s.vx*=.96;s.vy=s.vy*.96+30*dt;
   ctx.globalAlpha=s.life;ctx.fillStyle=rgb(s.c);ctx.fillText(s.ch,s.x,s.y)}
  ctx.globalAlpha=1;
+ // envelope pieces flying apart
+ if(shards.length){ctx.font=fontOf(CH);ctx.textBaseline='top';
+  shards=shards.filter(p=>(p.life-=dt/p.d)>0);
+  for(const p of shards){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=.97;p.vy=p.vy*.97+140*dt;
+   ctx.globalAlpha=p.life;ctx.fillStyle=style(p.c[0]|0,p.c[1]|0,p.c[2]|0);ctx.fillText(p.life>.85?p.ch:GLYPHS[(R()*GLYPHS.length)|0],p.x,p.y)}
+  ctx.globalAlpha=1}
  // hearts
  hearts=hearts.filter(h=>h.y>-40);
  for(const h of hearts){h.y-=h.v*dt;const a=cl((H-h.y)/120)*cl(h.y/(H*.4));
@@ -353,6 +413,8 @@ function replay(){
 resize();
 let lw=0,lh=0;const ro=new ResizeObserver(()=>{const b=cv.getBoundingClientRect();if(Math.round(b.width)===lw&&Math.round(b.height)===lh)return;lw=Math.round(b.width);lh=Math.round(b.height);resize();if(phase===2)parts=null});ro.observe(cv);
 btn.addEventListener('click',replay);
+const openBtn=document.getElementById('o');openBtn.addEventListener('click',openCard);
+title.innerHTML='<i>For you</i>';setTimeout(()=>title.classList.add('on'),200);
 requestAnimationFrame(frame);
 }
 </script>
