@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>For you</title>
-<meta name="claude:search" content="A love card drawn entirely in coloured code characters on a starry night. It opens on an envelope with a heart wax seal that bursts apart when tapped. Then a bouquet of lilies grows and blooms with sparks, then bursts into a swirl of letters that reassembles into ASCII art cut-outs of a couple against the stars, each photo morphing into the next as its characters fly to new places, with little hearts drifting up. Similar to ASCII art, generative art and animated e-cards.">
+<meta name="claude:search" content="A love card drawn entirely in coloured code characters on a starry night. It opens on an envelope with a heart wax seal that bursts apart when tapped and starts a slow smooth-jazz tune. Then a bouquet of lilies grows and blooms with sparks, then bursts into a swirl of letters that reassembles into ASCII art cut-outs of a couple against the stars, each photo morphing into the next as its characters fly to new places, with little hearts drifting up. Similar to ASCII art, generative art and animated e-cards.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
 <style>
@@ -25,6 +25,8 @@ h1 small{display:block;margin-top:.35em;font-size:.6em;font-style:italic;opacity
 #r{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 18px);left:50%;transform:translateX(-50%);min-height:44px;padding:0 22px;border-radius:22px;border:1px solid #ffffff38;background:#0009;color:#f6eee4;font:italic 19px "Instrument Serif",Georgia,serif;backdrop-filter:blur(6px);cursor:pointer;opacity:0;transition:opacity 1s}
 #r.on{opacity:1}
 button:focus-visible{outline:2px solid #ffb3cf;outline-offset:3px}
+#m{position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 18px);width:44px;height:44px;border-radius:22px;border:1px solid #ffffff38;background:#0009;color:#f6eee4;font:20px Georgia,serif;cursor:pointer;opacity:0;transition:opacity 1s;backdrop-filter:blur(6px)}
+#m.on{opacity:1}#m[aria-pressed=true]{color:#ffffff66;text-decoration:line-through}
 #o{position:fixed;inset:0;margin:0;padding:0 16px calc(env(safe-area-inset-bottom) + 14vh);border:0;background:none;color:#f6eee4;display:flex;align-items:flex-end;justify-content:center;cursor:pointer;font:italic clamp(22px,5.6vw,34px) "Instrument Serif",Georgia,serif;transition:opacity .4s}
 #o span{animation:pulse 2.2s ease-in-out infinite;text-shadow:0 2px 14px #000}
 #o.gone{opacity:0;pointer-events:none}
@@ -34,6 +36,8 @@ button:focus-visible{outline:2px solid #ffb3cf;outline-offset:3px}
 <h1 id="t"></h1>
 <button id="r" type="button">Play again</button>
 <button id="o" type="button" aria-label="Open the card"><span>Tap to open</span></button>
+<button id="m" type="button" aria-label="Mute music" aria-pressed="false">♪</button>
+<audio id="song" src="song.mp3" loop preload="auto"></audio>
 
 <script>
 {
@@ -315,7 +319,8 @@ function openCard(){
   for(let i=0;i<3;i++)burst(cx,cy,[255,120+i*40,160],60*S);
  }
  start=performance.now();last=start;phase=0;born.fill(-1);
- window.dispatchEvent(new Event('cardopen'));
+ // music starts from this tap, which is what lets phones play it
+ song.volume=0;song.play().then(()=>{muteBtn.classList.add('on');let v=0;const f=setInterval(()=>{v=Math.min(.8,v+.04);song.volume=v;if(v>=.8)clearInterval(f)},100)}).catch(()=>{});
 }
 function setTitle(html){title.classList.remove('on');setTimeout(()=>{title.innerHTML=html;title.classList.add('on')},reduce?0:700)}
 
@@ -414,6 +419,8 @@ resize();
 let lw=0,lh=0;const ro=new ResizeObserver(()=>{const b=cv.getBoundingClientRect();if(Math.round(b.width)===lw&&Math.round(b.height)===lh)return;lw=Math.round(b.width);lh=Math.round(b.height);resize();if(phase===2)parts=null});ro.observe(cv);
 btn.addEventListener('click',replay);
 const openBtn=document.getElementById('o');openBtn.addEventListener('click',openCard);
+const song=document.getElementById('song'),muteBtn=document.getElementById('m');
+muteBtn.addEventListener('click',()=>{const m=!song.muted;song.muted=m;muteBtn.setAttribute('aria-pressed',m);muteBtn.setAttribute('aria-label',m?'Play music':'Mute music')});
 title.innerHTML='<i>For you</i>';setTimeout(()=>title.classList.add('on'),200);
 requestAnimationFrame(frame);
 }
