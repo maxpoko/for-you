@@ -421,9 +421,14 @@ let lw=0,lh=0;const ro=new ResizeObserver(()=>{const b=cv.getBoundingClientRect(
 btn.addEventListener('click',replay);
 const openBtn=document.getElementById('o');openBtn.addEventListener('click',openCard);
 const song=document.getElementById('song'),muteBtn=document.getElementById('m');
-song.src=SONG;
+// load the whole file up front and play it from memory; phones are fussy about streaming audio
+let songURL='';
+fetch(SONG).then(r=>{if(!r.ok)throw new Error(r.status);return r.arrayBuffer()})
+ .then(b=>{songURL=URL.createObjectURL(new Blob([b],{type:'audio/mpeg'}));song.src=songURL;song.load()})
+ .catch(()=>{song.src=SONG});
 function setMuted(m){muteBtn.setAttribute('aria-pressed',m);muteBtn.setAttribute('aria-label',m?'Play music':'Mute music')}
 function playSong(){
+ if(!song.src)song.src=songURL||SONG;
  song.muted=false;
  const p=song.play();
  if(p&&p.then)p.then(()=>setMuted(false)).catch(()=>setMuted(true));
